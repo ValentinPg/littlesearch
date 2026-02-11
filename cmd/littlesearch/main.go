@@ -12,7 +12,7 @@ func main() {
 	for {
 		var word string
 		fmt.Scanf("%s", &word)
-		_, err := internal.SearchItem(word, wordCounter, files)
+		err := internal.SearchItem(word, wordCounter, files)
 		if err != nil {
 			log.Fatal(err)
 		}

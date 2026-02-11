@@ -16,26 +16,24 @@ func searchWord(word string, wordCounter map[string]map[int][]byte) map[int][]by
 	return value
 }
 
-func SearchItem(word string, wordCounter map[string]map[int][]byte, files map[int]string) (map[int][]string, error) {
+func SearchItem(word string, wordCounter map[string]map[int][]byte, files map[int]string) error {
 	results := searchWord(word, wordCounter)
 	if results == nil {
-		return nil, errors.New("Word not found")
+		return errors.New("Word not found")
 	}
-	lines := make(map[int][]string)
 	for fileId, positions := range results {
 		filePath := files[fileId]
 		f, err := os.OpenFile(filePath, os.O_RDONLY, 0o777)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		go asyncFileSeeking(f, fileId, positions, lines)
+		go asyncFileSeeking(f, fileId, positions)
 	}
-	return lines, nil
+	return nil
 }
 
-func asyncFileSeeking(f *os.File, fileId int, positions []byte, fileLines map[int][]string) {
+func asyncFileSeeking(f *os.File, fileId int, positions []byte) {
 	defer f.Close()
-	lines := make([]string, len(positions))
 	for position := range positions {
 		_, err := f.Seek(int64(positions[position]), io.SeekStart)
 		if err != nil {
@@ -49,7 +47,5 @@ func asyncFileSeeking(f *os.File, fileId int, positions []byte, fileLines map[in
 			return
 		}
 		fmt.Printf("File ID: %v - %s\n", fileId, string(buffer[:line]))
-		lines = append(lines, string(buffer[:line]))
 	}
-	fileLines[fileId] = lines
 }
