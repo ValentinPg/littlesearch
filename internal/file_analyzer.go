@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"sync"
 )
 
 func ProcessWord(s string) string {
@@ -15,8 +16,9 @@ func ProcessWord(s string) string {
 	return trimmed_word
 }
 
-func FileAnalyzer(f *os.File, fileId int, wordCounter map[string]map[int][]byte, ch *chan int) map[string]map[int][]byte {
+func FileAnalyzer(f *os.File, fileId int, wordCounter map[string]map[int][]byte, wg *sync.WaitGroup) map[string]map[int][]byte {
 	defer f.Close()
+	defer wg.Done()
 	var offset int64 = 0
 	reader := bufio.NewReader(f)
 	for {
@@ -40,20 +42,20 @@ func FileAnalyzer(f *os.File, fileId int, wordCounter map[string]map[int][]byte,
 			wordCounter[processed_word] = value
 		}
 	}
-	*ch <- 1
 	return wordCounter
 }
 
 func ScanFiles(files map[int]string) map[string]map[int][]byte {
 	wordCounter := make(map[string]map[int][]byte)
-	ch := make(chan int)
+	var wg sync.WaitGroup
 	for fileId, filePath := range files {
 		f, err := os.OpenFile(filePath, os.O_RDONLY, 0o777)
 		if err != nil {
 			log.Fatal(err)
 		}
-		go FileAnalyzer(f, fileId, wordCounter, &ch)
+		wg.Add(1)
+		go FileAnalyzer(f, fileId, wordCounter, &wg)
 	}
-	<-ch
+	wg.Wait()
 	return wordCounter
 }
