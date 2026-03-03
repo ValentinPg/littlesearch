@@ -12,7 +12,7 @@ import (
 func ProcessWord(s string) string {
 	normalized_word := strings.ToLower(s)
 	trimmed_word := strings.TrimSpace(normalized_word)
-	trimmed_word = strings.Trim(trimmed_word, "$&*[]()\"{}.?,")
+	trimmed_word = strings.Trim(trimmed_word, ":;$&*[]()\"{}.?,")
 	return trimmed_word
 }
 
